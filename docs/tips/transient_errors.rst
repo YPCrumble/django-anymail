@@ -20,6 +20,12 @@ transient ESP errors depends on your Django project:
   its send queue in your regular Django DB, which is a simple way to get started but may not
   scale well for very large volumes of outbound email.
 
+Be aware that a network error doesn't always mean the send failed: a timeout can
+happen *after* your ESP has accepted the message. If you retry, the recipient may
+get the message twice. If your ESP supports it, setting a message's
+:attr:`~anymail.message.AnymailMessage.idempotency_key` lets the ESP recognize the retry
+and avoid sending a duplicate.
+
 In addition to handling connectivity issues, either of these approaches also has the advantage
 of moving email sending to a background thread. This is a best practice for sending email from
 Django, as it allows your web views to respond faster.

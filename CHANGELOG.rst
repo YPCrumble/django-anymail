@@ -30,6 +30,15 @@ vNext
 
 *Unreleased changes*
 
+Features
+~~~~~~~~
+
+* Add new ``idempotency_key`` option, so the ESP can recognize a retried send
+  (e.g., after a network timeout) and avoid sending a duplicate message.
+  Supported for SparkPost. See
+  `docs <https://anymail.dev/en/latest/sending/anymail_additions/#anymail.message.AnymailMessage.idempotency_key>`__.
+  (Thanks to `@YPCrumble`_ for the implementation.)
+
 Fixes
 ~~~~~
 
@@ -2168,4 +2177,5 @@ Features
 .. _@vgrebenschikov: https://github.com/vgrebenschikov
 .. _@vitaliyf: https://github.com/vitaliyf
 .. _@yourcelf: https://github.com/yourcelf
+.. _@YPCrumble: https://github.com/YPCrumble
 .. _@Zerotask: https://github.com/Zerotask

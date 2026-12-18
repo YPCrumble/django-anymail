@@ -199,6 +199,40 @@ Limitations and quirks
   (SparkPost's "recipient tags" are not available for tagging *messages*.
   They're associated with individual *addresses* in stored recipient lists.)
 
+.. _sparkpost-idempotency-key:
+
+**Idempotency keys**
+  Anymail sends a message's :attr:`~anymail.message.AnymailMessage.idempotency_key`
+  as SparkPost's ``Idempotency-Key`` API request header. See SparkPost's
+  `idempotent requests`_ docs for details.
+
+  SparkPost keys must be 1--255 characters, using only letters, digits, ``.``,
+  ``_`` and ``-``. (A UUID works.) SparkPost remembers each key for 24 hours (or
+  until 24 hours after the scheduled time, for a message with
+  :attr:`~anymail.message.AnymailMessage.send_at`). Keys are scoped to your SparkPost
+  account, or to the subaccount if you use one.
+
+  When a retried send matches an earlier one, SparkPost doesn't send it again.
+  Instead it returns the original response, so the message's
+  :attr:`~anymail.message.AnymailMessage.anymail_status` will show the original
+  transmission id. (If you need to tell the difference, a replayed response
+  includes an ``X-Idempotent-Replayed: true`` header in
+  ``message.anymail_status.esp_response.headers``.)
+
+  Otherwise, SparkPost responds with an error, which Anymail raises as an
+  :exc:`~anymail.exceptions.AnymailAPIError`:
+
+  * HTTP 409 with error code 1601: the original send is still being processed.
+    It's safe to retry again after a short delay.
+  * HTTP 409 with error code 1600: the key was already used with a *different*
+    message. Retrying with the same key will keep failing.
+  * HTTP 400 with error code 1602: the key is invalid.
+
+  .. versionadded:: vNext
+
+  .. _idempotent requests:
+     https://developers.sparkpost.com/api/transmissions/#header-idempotent-requests
+
 **AMP for Email**
   SparkPost supports sending AMPHTML email content. To include it, use
   ``message.attach_alternative("...AMPHTML content...", "text/x-amp-html")``

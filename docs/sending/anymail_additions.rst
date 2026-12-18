@@ -273,6 +273,51 @@ an :ref:`unsupported feature <unsupported-features>` error.
 
         The sent message will be held for delivery by your ESP -- not locally by Anymail.
 
+    .. attribute:: idempotency_key
+
+        .. versionadded:: vNext
+
+        If your ESP supports it, you can set this to a `str` that identifies
+        a particular send. If the same send is retried with the same key,
+        the ESP will not send a duplicate message.
+
+        This is useful when :ref:`retrying sends after errors <transient-errors>`.
+        A network timeout raises an :exc:`~anymail.exceptions.AnymailAPIError`
+        even if the ESP actually accepted the message, so retrying the send
+        without an idempotency key could deliver it twice.
+
+        .. code-block:: python
+
+            message.idempotency_key = f"order-{order.id}.receipt"
+
+        The key applies to a single ESP API request, so:
+
+        * **Use the same key for every retry of the same send.** Derive it from
+          something stable in your app, like a database id or a task id.
+          Generating a new key (e.g., with :func:`uuid.uuid4`) *inside* your retry
+          loop defeats the purpose.
+        * **Use a different key for each distinct send**, even if the content
+          is the same. If you reuse a key with a different message, the ESP will
+          reject the send---and every retry of it. If you reuse a key with an
+          identical message, the ESP may report success without sending anything.
+        * **Make sure retries send exactly the same message.** If the content
+          changes between attempts (e.g., a template that includes the current time,
+          or a :attr:`send_at` calculated from "now"), the ESP will treat the retry
+          as a different message and reject it.
+
+        ESPs only remember keys for a limited time (24 hours for SparkPost),
+        and may limit the key's length or allowed characters. A UUID, or a key using
+        only letters, digits, ``.``, ``_`` and ``-``, is the most portable choice.
+        Check Anymail's docs for your :ref:`specific ESP <supported-esps>`.
+
+        Unlike most other attributes, :attr:`!idempotency_key` cannot be set in
+        :ref:`global send defaults <send-defaults>`, because each send needs
+        its own key.
+
+        A blank key (`None` or an empty string) sends no key. Setting a non-blank
+        :attr:`!idempotency_key` with an ESP that doesn't support it raises
+        an :ref:`unsupported feature <unsupported-features>` error.
+
 
     .. attribute:: esp_extra
 
